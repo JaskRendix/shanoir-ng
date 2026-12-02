@@ -74,7 +74,7 @@ jobs:
           tool-cache: true
 
       - name: Check out the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.PRODUCTION && github.repository || 'fli-iam/shanoir-ng' }}
           ref: ${{ env.IMAGE_TAG }}
