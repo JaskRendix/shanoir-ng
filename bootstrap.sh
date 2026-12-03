@@ -231,6 +231,9 @@ if [ -n "$build" ] ; then
 	case "${SHANOIR_MIGRATION:-dev}" in
 		dev|init)	build_sql_init_mode=always ;;
 	esac
+	# EXPERIMENT: force it for every mode, to test whether the empty seed
+	# data in CI (SHANOIR_MIGRATION=auto) comes from the build-time setting
+	build_sql_init_mode=always
 
 	step "Compile all Maven projects (inside a Docker image)"
 	DEV_IMG=shanoir-ng-dev
