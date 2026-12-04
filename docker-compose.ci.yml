@@ -62,20 +62,17 @@ services:
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=https://shanoir-ng-nginx/auth/realms/shanoir-ng
   datasets:
     environment:
-      - SPRING_SQL_INIT_MODE=always # experiment
       - VIP_URL_HOST=localhost
       - SHANOIR_CONSOLE_LOG_LEVEL=INFO
       - JAVA_TOOL_OPTIONS=-Djava.security.egd=file:/dev/./urandom
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=https://shanoir-ng-nginx/auth/realms/shanoir-ng
   import:
     environment:
-      - SPRING_SQL_INIT_MODE=always # experiment
       - SHANOIR_CONSOLE_LOG_LEVEL=INFO
       - JAVA_TOOL_OPTIONS=-Djava.security.egd=file:/dev/./urandom
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=https://shanoir-ng-nginx/auth/realms/shanoir-ng
   preclinical:
     environment:
-      - SPRING_SQL_INIT_MODE=always # experiment
       - SHANOIR_CONSOLE_LOG_LEVEL=INFO
       - JAVA_TOOL_OPTIONS=-Djava.security.egd=file:/dev/./urandom
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=https://shanoir-ng-nginx/auth/realms/shanoir-ng
