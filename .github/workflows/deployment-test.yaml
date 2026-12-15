@@ -24,10 +24,12 @@
 #     pass, and the stack survives a restart (persistence).
 #
 # WHAT IT DOES NOT DO
-#   - No UPGRADE testing. On fresh install, migrations are recorded as applied
-#     WITHOUT running, so rename/upgrade migrations (e.g. study_card_condition ->
-#     card_condition) are never exercised here. Upgrade tests belong downstream
-#     (institutional pipeline), against an existing/restored database.
+#   - No UPGRADE testing by default. On fresh install, migrations are recorded
+#     as applied WITHOUT running, so rename/upgrade migrations (e.g.
+#     study_card_condition -> card_condition) are never exercised here. The
+#     opt-in upgrade_from input installs an older published tag, upgrades it to
+#     image_tag and runs the migrations, but only on CI data: upgrades of real
+#     databases belong downstream (institutional pipeline).
 #   - No real data, no backup/restore, no production hardening.
 #   - CI-only stack (docker-compose.ci.yml: Mailhog, internal JWT issuer) — this
 #     is NOT a production or hospital reference configuration.
@@ -78,6 +80,15 @@ on:
         required: false
         default: false
         type: boolean
+      upgrade_from:
+        description: >
+          Optional upgrade test: install this published tag first (e.g.
+          NG_v2.20.0), run the tests, then upgrade to image_tag with
+          'docker compose pull' + 'up -d' and test again. Empty = fresh install
+          only. Ignored when build_from_source is true.
+        required: false
+        default: ""
+        type: string
   pull_request:
     branches: [develop, master]
     paths:
@@ -190,6 +201,19 @@ jobs:
           echo "ERROR: Could not find a GHCR tag with all required microservice images." >&2
           echo "Set workflow_dispatch image_tag explicitly (e.g. NG_v2.10.0 or a published commit SHA)." >&2
           exit 1
+
+      # Upgrade test: the stack is first installed with upgrade_from; the tag
+      # resolved above becomes the upgrade target.
+      - name: Install upgrade_from first (upgrade test)
+        if: ${{ github.event.inputs.build_from_source != 'true' && github.event.inputs.upgrade_from != '' }}
+        shell: bash
+        env:
+          FROM: ${{ github.event.inputs.upgrade_from }}
+        run: |
+          set -euo pipefail
+          echo "Upgrade test: install ${FROM}, then upgrade to ${SHANOIR_IMAGE_TAG}."
+          echo "UPGRADE_TO_TAG=${SHANOIR_IMAGE_TAG}" >> "$GITHUB_ENV"
+          echo "SHANOIR_IMAGE_TAG=${FROM}" >> "$GITHUB_ENV"
 
       - name: Configure /etc/hosts
         run: |
@@ -330,6 +354,15 @@ jobs:
 
       - name: Functional tests
         run: bash .github/scripts/functional-tests.sh
+
+      - name: Upgrade and validate (upgrade test)
+        if: ${{ github.event.inputs.build_from_source != 'true' && github.event.inputs.upgrade_from != '' }}
+        run: |
+          set -euo pipefail
+          bash .github/scripts/upgrade-validation.sh
+          echo "SHANOIR_IMAGE_TAG=${UPGRADE_TO_TAG}" >> "$GITHUB_ENV"
+          SHANOIR_IMAGE_TAG="${UPGRADE_TO_TAG}" bash .github/scripts/helpers.sh smoke_tests
+          SHANOIR_IMAGE_TAG="${UPGRADE_TO_TAG}" bash .github/scripts/functional-tests.sh
 
       - name: Restart stack and validate persistence
         run: |
