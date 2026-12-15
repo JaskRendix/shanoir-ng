@@ -40,11 +40,9 @@ docker_curl() {
 
 echo "======== Post-restart validation ========"
 
-echo ""
-echo "---- Waiting for stack readiness after restart ----"
-bash "$SCRIPT_DIR/helpers.sh" wait_for_shanoir_password_token "${POST_RESTART_TOKEN_TIMEOUT:-240}"
-bash "$SCRIPT_DIR/helpers.sh" wait_for_url https://shanoir-ng-nginx/ "${POST_RESTART_URL_TIMEOUT:-180}"
-
+# Wait for the microservices (docker logs, no nginx needed) before any check
+# that goes through nginx: nginx may have exited during the restart with
+# "host not found in upstream" and is only brought back below.
 if [ -n "${RESTART_SINCE:-}" ]; then
     echo ""
     echo "---- Waiting for microservices after restart ----"
@@ -59,6 +57,11 @@ if [ -n "${RESTART_SINCE:-}" ]; then
     docker compose restart nginx
     bash "$SCRIPT_DIR/helpers.sh" wait_for_url https://shanoir-ng-nginx/ "${POST_RESTART_URL_TIMEOUT:-180}"
 fi
+
+echo ""
+echo "---- Waiting for stack readiness after restart ----"
+bash "$SCRIPT_DIR/helpers.sh" wait_for_shanoir_password_token "${POST_RESTART_TOKEN_TIMEOUT:-240}"
+bash "$SCRIPT_DIR/helpers.sh" wait_for_url https://shanoir-ng-nginx/ "${POST_RESTART_URL_TIMEOUT:-180}"
 
 if [ ! -f "$CI_LIFECYCLE_STATE_FILE" ]; then
     echo "No lifecycle state file at $CI_LIFECYCLE_STATE_FILE — skipping CI user checks."
