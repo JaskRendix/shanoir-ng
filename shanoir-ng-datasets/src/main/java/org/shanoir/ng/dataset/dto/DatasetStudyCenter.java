@@ -26,10 +26,14 @@ public class DatasetStudyCenter {
 
     private Long centerId;
 
-    DatasetStudyCenter(Long datasetId, Long studyId, Long centerId) {
+    /** User who owns the dataset (annotations only), null otherwise. */
+    private Long ownerId;
+
+    public DatasetStudyCenter(Long datasetId, Long studyId, Long centerId, Long ownerId) {
         this.datasetId = datasetId;
         this.studyId = studyId;
         this.centerId = centerId;
+        this.ownerId = ownerId;
     }
 
     public Long getDatasetId() {
@@ -54,6 +58,10 @@ public class DatasetStudyCenter {
 
     public void setCenterId(Long centerId) {
         this.centerId = centerId;
+    }
+
+    public Long getOwnerId() {
+        return ownerId;
     }
 
 }

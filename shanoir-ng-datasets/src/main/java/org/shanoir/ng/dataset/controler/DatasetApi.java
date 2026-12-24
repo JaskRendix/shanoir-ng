@@ -218,7 +218,7 @@ public interface DatasetApi {
         @ApiResponse(responseCode = "404", description = "no dataset found"),
         @ApiResponse(responseCode = "500", description = "unexpected error")})
     @GetMapping(value = "/download/{datasetId}")
-    @PreAuthorize("hasRole('ADMIN') or (hasAnyRole('EXPERT', 'USER') and @datasetSecurityService.hasRightOnDataset(#datasetId, 'CAN_DOWNLOAD'))")
+    @PreAuthorize("hasRole('ADMIN') or (hasAnyRole('EXPERT', 'USER') and @datasetSecurityService.hasRightOnDataset(#datasetId, 'CAN_DOWNLOAD') and @datasetSecurityService.hasRightToVisualizeDataset(#datasetId))")
     void downloadDatasetById(
             @Parameter(description = "id of the dataset", required = true) @PathVariable("datasetId") Long datasetId,
             @Parameter(description = "Dowloading nifti, decide the nifti converter id") Long converterId,

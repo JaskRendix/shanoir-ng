@@ -43,6 +43,7 @@ import org.shanoir.ng.dataset.model.DatasetExpressionFormat;
 import org.shanoir.ng.dataset.model.OverallStatistics;
 import org.shanoir.ng.dataset.repository.DatasetExpressionRepository;
 import org.shanoir.ng.dataset.repository.DatasetRepository;
+import org.shanoir.ng.dataset.security.DatasetSecurityService;
 import org.shanoir.ng.datasetacquisition.model.DatasetAcquisition;
 import org.shanoir.ng.datasetfile.DatasetFile;
 import org.shanoir.ng.datasetfile.DatasetFileRepository;
@@ -134,6 +135,10 @@ public class DatasetServiceImpl implements DatasetService {
     @Autowired
     @Lazy
     private DatasetService datasetService;
+
+    @Autowired
+    @Lazy
+    private DatasetSecurityService datasetSecurityService;
 
     @Autowired
     private DatasetAsyncService datasetAsyncService;
@@ -277,6 +282,11 @@ public class DatasetServiceImpl implements DatasetService {
     @Transactional(readOnly = true)
     public List<Dataset> findByStudyIdWithDatasetFilesAndExaminationAndMetadata(final Long id) {
         return repository.findByStudyIdWithDatasetFilesAndExaminationAndMetadata(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Dataset> findByIdsWithDatasetFilesAndExaminationAndMetadata(final List<Long> ids) {
+        return repository.findByIdsWithDatasetFilesAndExaminationAndMetadata(ids);
     }
 
     @Override
@@ -628,6 +638,10 @@ public class DatasetServiceImpl implements DatasetService {
         Set<DatasetStudyCenter> dsList = repository.getDatasetsByAcquisitionAndExaminationIds(acquisitionIds, examinationIds);
         List<DatasetDownloadData> downloadDataList = new ArrayList<>();
         for (DatasetStudyCenter dsData : dsList) {
+            // a hidden annotation must not block the download of the other datasets
+            if (!datasetSecurityService.canSeeAnnotation(dsData.getOwnerId(), dsData.getStudyId(), userRights)) {
+                continue;
+            }
             DatasetDownloadData downloadData = new DatasetDownloadData();
             downloadData.setId(dsData.getDatasetId());
             boolean canDownload =

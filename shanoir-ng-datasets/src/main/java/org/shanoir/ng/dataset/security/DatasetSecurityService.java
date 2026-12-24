@@ -835,6 +835,23 @@ public class DatasetSecurityService {
     }
 
     /**
+     * Filter out the datasets of the studies and centers on which the connected
+     * user does not have the right.
+     *
+     * @param list the datasets to filter in place, loaded with their acquisition and examination
+     * @param rightStr the right
+     * @return true
+     */
+    public boolean filterAcquiredDatasetList(List<Dataset> list, String rightStr) {
+        UserRights userRights = studyRightsService.getUserRights();
+        list.removeIf(ds -> {
+            Examination examination = ds.getDatasetAcquisition().getExamination();
+            return !userRights.hasStudyCenterRights(examination.getStudyId(), examination.getCenterId(), rightStr);
+        });
+        return true;
+    }
+
+    /**
      * Filter out the annotation datasets, e.g. displayed in the study tree, that
      * the connected user is not allowed to see, mirroring the per-dataset
      * visualization rule of the viewer (see {@link #hasRightToVisualizeDataset(Long)}):
@@ -850,24 +867,27 @@ public class DatasetSecurityService {
         if (KeycloakUtil.isAdmin()) {
             return true;
         }
-        Long userId = KeycloakUtil.getTokenUserId();
         UserRights userRights = studyRightsService.getUserRights();
-        Set<Dataset> toRemove = new HashSet<>();
-        list.forEach((Dataset ds) -> {
-            Long owner = ds.getUserId();
-            if (owner != null) {
-                Long studyId = ds.getStudyId();
-                boolean canSeeAllAnnotations = userRights.hasStudyRights(studyId, StudyUserRight.CAN_ANNOTATE_REVIEW.name())
-                        || userRights.hasStudyRights(studyId, StudyUserRight.CAN_ADMINISTRATE.name());
-                boolean ownAnnotator = owner.equals(userId)
-                        && userRights.hasStudyRights(studyId, StudyUserRight.CAN_ANNOTATE.name());
-                if (!canSeeAllAnnotations && !ownAnnotator) {
-                    toRemove.add(ds);
-                }
-            }
-        });
-        list.removeAll(toRemove);
+        list.removeIf(ds -> !canSeeAnnotation(ds.getUserId(), ds.getStudyId(), userRights));
         return true;
+    }
+
+    /**
+     * Ownership rule of {@link #filterAnnotationDatasetList(List)} for one dataset.
+     *
+     * @param ownerId the owner of the dataset, null when it is not an owned annotation
+     * @param studyId the study of the dataset
+     * @param userRights the rights of the connected user
+     * @return true or false
+     */
+    public boolean canSeeAnnotation(Long ownerId, Long studyId, UserRights userRights) {
+        if (ownerId == null || KeycloakUtil.isAdmin()) {
+            return true;
+        }
+        return userRights.hasStudyRights(studyId, StudyUserRight.CAN_ANNOTATE_REVIEW.name())
+                || userRights.hasStudyRights(studyId, StudyUserRight.CAN_ADMINISTRATE.name())
+                || (ownerId.equals(KeycloakUtil.getTokenUserId())
+                        && userRights.hasStudyRights(studyId, StudyUserRight.CAN_ANNOTATE.name()));
     }
 
     /**

@@ -36,7 +36,6 @@ import org.shanoir.ng.dataset.modality.MrDataset;
 import org.shanoir.ng.dataset.modality.MrDatasetMapper;
 import org.shanoir.ng.dataset.model.Dataset;
 import org.shanoir.ng.dataset.model.OverallStatistics;
-import org.shanoir.ng.dataset.repository.DatasetRepository;
 import org.shanoir.ng.dataset.service.CreateDatasetStatisticsService;
 import org.shanoir.ng.dataset.service.CsvCopyService;
 import org.shanoir.ng.dataset.service.DatasetDownloaderServiceImpl;
@@ -125,9 +124,6 @@ public class DatasetApiController implements DatasetApi {
 
     @Autowired
     private SolrService solrService;
-
-    @Autowired
-    private DatasetRepository datasetRepository;
 
     @Qualifier("datasetDownloaderServiceImpl")
     @Autowired
@@ -381,7 +377,11 @@ public class DatasetApiController implements DatasetApi {
         }
 
         // STEP 1: Retrieve all datasets all in one with only the one we can see
-        List<Dataset> datasets = datasetRepository.findByIdsWithDatasetFilesAndExaminationAndMetadata(datasetIds);
+        List<Dataset> datasets = datasetService.findByIdsWithDatasetFilesAndExaminationAndMetadata(datasetIds);
+        if (datasets.isEmpty()) {
+            throw new RestServiceException(
+                    new ErrorModel(HttpStatus.FORBIDDEN.value(), "There is no dataset you can download in this selection."));
+        }
 
         datasetDownloaderService.massiveDownload(format, datasets, response, false, converterId, false, sortingForProcessingOutputs);
     }

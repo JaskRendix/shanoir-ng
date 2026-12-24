@@ -182,7 +182,7 @@ public interface DatasetRepository extends PagingAndSortingRepository<Dataset, L
     List<OverallStatistics> getOverallStatistics();
 
     @Query("SELECT new org.shanoir.ng.dataset.dto.DatasetStudyCenter("
-            + "ds.id, ex.study.id, ex.centerId) "
+            + "ds.id, ex.study.id, ex.centerId, ds.userId) "
             + "FROM Dataset ds "
             + "LEFT JOIN ds.datasetAcquisition da "
             + "LEFT JOIN da.examination ex "

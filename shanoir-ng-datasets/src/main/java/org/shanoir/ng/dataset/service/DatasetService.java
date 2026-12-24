@@ -104,7 +104,7 @@ public interface DatasetService {
      * @return a dataset or null.
      */
     @PreAuthorize("hasAnyRole('ADMIN', 'EXPERT', 'USER')")
-    @PostAuthorize("hasRole('ADMIN') or returnObject == null or @datasetSecurityService.hasRightOnTrustedDataset(returnObject, 'CAN_SEE_ALL')")
+    @PostAuthorize("hasRole('ADMIN') or (@datasetSecurityService.filterAcquiredDatasetList(returnObject, 'CAN_SEE_ALL') and @datasetSecurityService.filterAnnotationDatasetList(returnObject))")
     List<Dataset> findByAcquisitionIdWithDatasetFilesAndExaminationAndMetadata(final Long id);
 
     /**
@@ -114,7 +114,7 @@ public interface DatasetService {
      * @return a dataset or null.
      */
     @PreAuthorize("hasAnyRole('ADMIN', 'EXPERT', 'USER')")
-    @PostAuthorize("hasRole('ADMIN') or returnObject == null or @datasetSecurityService.hasRightOnTrustedDataset(returnObject, 'CAN_SEE_ALL')")
+    @PostAuthorize("hasRole('ADMIN') or (@datasetSecurityService.filterAcquiredDatasetList(returnObject, 'CAN_SEE_ALL') and @datasetSecurityService.filterAnnotationDatasetList(returnObject))")
     List<Dataset> findByStudyIdWithDatasetFilesAndExaminationAndMetadata(final Long id);
 
     /**
@@ -124,8 +124,19 @@ public interface DatasetService {
      * @return a dataset or null.
      */
     @PreAuthorize("hasAnyRole('ADMIN', 'EXPERT', 'USER')")
-    @PostAuthorize("hasRole('ADMIN') or returnObject == null or @datasetSecurityService.hasRightOnTrustedDataset(returnObject, 'CAN_SEE_ALL')")
+    @PostAuthorize("hasRole('ADMIN') or (@datasetSecurityService.filterAcquiredDatasetList(returnObject, 'CAN_SEE_ALL') and @datasetSecurityService.filterAnnotationDatasetList(returnObject))")
     List<Dataset> findByExaminationIdWithDatasetFilesAndExaminationAndMetadata(final Long id);
+
+    /**
+     * Find datasets by their ids, without the annotations the connected user is
+     * not allowed to see.
+     *
+     * @param ids datasets ids.
+     * @return a list of datasets or an empty list.
+     */
+    @PreAuthorize("hasAnyRole('ADMIN', 'EXPERT', 'USER')")
+    @PostAuthorize("hasRole('ADMIN') or @datasetSecurityService.filterAnnotationDatasetList(returnObject)")
+    List<Dataset> findByIdsWithDatasetFilesAndExaminationAndMetadata(final List<Long> ids);
 
     /**
      * Find datasets by their ids.
