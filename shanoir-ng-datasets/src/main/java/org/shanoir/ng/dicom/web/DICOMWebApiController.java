@@ -269,14 +269,14 @@ public class DICOMWebApiController implements DICOMWebApi {
     }
 
     @Override
-    public ResponseEntity<String> findSerieMetadataOfStudy(String examinationUID, String serieId)
+    public ResponseEntity<String> findSerieMetadataOfStudy(String examinationUID, String serieInstanceUID)
             throws RestServiceException, DatabindException {
         String studyInstanceUID = studyInstanceUIDAndSubjectNameHandler.findStudyInstanceUIDFromCacheOrDatabase(examinationUID);
         String subjectName = studyInstanceUIDAndSubjectNameHandler
                 .findSubjectNameFromCacheOrDatabase(examinationUID);
-        String serieInstanceUID = seriesInstanceUIDHandler.resolveSeriesInstanceUID(serieId);
-        if (studyInstanceUID != null && serieInstanceUID != null) {
-            String response = dicomWebService.findSerieMetadataOfStudy(studyInstanceUID, serieInstanceUID);
+        String realSerieInstanceUID = seriesInstanceUIDHandler.resolveSeriesInstanceUID(serieInstanceUID);
+        if (studyInstanceUID != null && realSerieInstanceUID != null) {
+            String response = dicomWebService.findSerieMetadataOfStudy(studyInstanceUID, realSerieInstanceUID);
             JsonNode root = mapper.readTree(response);
             studyInstanceUIDAndSubjectNameHandler.replaceStudyInstanceUIDAndPatientInfo(root, examinationUID, false, subjectName);
             // replace all real series UIDs of the exam, not only the requested
@@ -291,7 +291,7 @@ public class DICOMWebApiController implements DICOMWebApi {
             // RT Structure Set in the RTReferencedStudySequence, and the viewer
             // only knows the examinationUID
             studyInstanceUIDAndSubjectNameHandler.replaceStudyInstanceUID(root, studyInstanceUID, examinationUID);
-            rewriteBulkDataURIs(root, studyInstanceUID, examinationUID, serieInstanceUID, serieId);
+            rewriteBulkDataURIs(root, studyInstanceUID, examinationUID, realSerieInstanceUID, serieInstanceUID);
             return new ResponseEntity<String>(mapper.writeValueAsString(root), HttpStatus.OK);
         } else {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
