@@ -234,7 +234,7 @@ public interface DatasetApi {
         @ApiResponse(responseCode = "404", description = "no dataset found"),
         @ApiResponse(responseCode = "500", description = "unexpected error")})
     @GetMapping(value = "/dicom-metadata/{datasetId}")
-    @PreAuthorize("hasRole('ADMIN') or (hasAnyRole('EXPERT', 'USER') and @datasetSecurityService.hasRightOnDataset(#datasetId, 'CAN_DOWNLOAD'))")
+    @PreAuthorize("hasRole('ADMIN') or (hasAnyRole('EXPERT', 'USER') and @datasetSecurityService.hasRightOnDataset(#datasetId, 'CAN_DOWNLOAD') and @datasetSecurityService.hasRightToVisualizeDataset(#datasetId))")
     ResponseEntity<String> getDicomMetadataByDatasetId(
             @Parameter(description = "id of the dataset", required = true) @PathVariable("datasetId") Long datasetId) throws MalformedURLException, IOException, MessagingException, EntityNotFoundException;
 

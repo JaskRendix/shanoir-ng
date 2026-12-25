@@ -58,6 +58,7 @@ import org.shanoir.ng.utils.usermock.WithMockKeycloakUser;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.context.ActiveProfiles;
@@ -123,6 +124,8 @@ public class DatasetDownloadOwnerSecurityTest {
         for (Dataset dataset : all) {
             given(datasetRepository.findById(dataset.getId())).willReturn(Optional.of(dataset));
             given(datasetRepository.findByIdWithDatasetFilesAndExaminationAndMetadata(dataset.getId())).willReturn(Optional.of(dataset));
+            given(datasetRepository.findByIdWithProcessingAncestorsAndExaminationAndMetadata(dataset.getId())).willReturn(Optional.of(dataset));
+            given(datasetRepository.findByIdWithExaminationRelationsAndRelatedStudies(dataset.getId())).willReturn(dataset);
             given(datasetRepository.findRightsDtoBaseById(dataset.getId())).willReturn(
                     new DatasetRightsDTO(dataset.getId(), 1L, 1L, 1L, Set.of(new DatasetRightsDTO.StudyIdDTO(1L))));
         }
@@ -159,6 +162,16 @@ public class DatasetDownloadOwnerSecurityTest {
         api.downloadDatasetById(OWN, null, "dcm", new MockHttpServletResponse());
         api.downloadDatasetById(UNOWNED, null, "dcm", new MockHttpServletResponse());
         assertThat(downloadedIds()).containsExactlyInAnyOrder(OWN, UNOWNED);
+    }
+
+    @Test
+    @WithMockKeycloakUser(id = USER_ID, username = "annotator", authorities = { "ROLE_USER" })
+    public void annotatorCanNotReadTheDicomMetadataOfAnother() throws Exception {
+        assertThrows(AccessDeniedException.class, () -> api.getDicomMetadataByDatasetId(OTHERS));
+
+        // no file in these datasets: allowed, without content
+        assertEquals(HttpStatus.NO_CONTENT, api.getDicomMetadataByDatasetId(OWN).getStatusCode());
+        assertEquals(HttpStatus.NO_CONTENT, api.getDicomMetadataByDatasetId(UNOWNED).getStatusCode());
     }
 
     @Test
