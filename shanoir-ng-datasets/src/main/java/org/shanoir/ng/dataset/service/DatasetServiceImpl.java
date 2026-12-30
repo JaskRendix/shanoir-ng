@@ -285,6 +285,7 @@ public class DatasetServiceImpl implements DatasetService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Dataset> findByIdIn(List<Long> ids) {
         List<Dataset> datasets = Utils.toList(repository.findByIdsWithProcessingAncestorsAndExamination(ids));
         populateInPacs(datasets);
@@ -498,6 +499,7 @@ public class DatasetServiceImpl implements DatasetService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Dataset> findDatasetAndOutputByExaminationId(Long examinationId) {
         List<Dataset> datasets = repository.findByIdsWithProcessingAncestorsAndExamination(repository.findDatasetAndOutputByExaminationId(examinationId));
         populateInPacs(datasets);

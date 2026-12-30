@@ -248,8 +248,8 @@ public interface DatasetRepository extends PagingAndSortingRepository<Dataset, L
     Dataset findByIdWithProcessingAncestors(@Param("id") Long id);
 
     @Query("SELECT dataset FROM Dataset dataset "
-            + "JOIN FETCH dataset.datasetProcessing AS dp "
-            + "JOIN FETCH dp.inputDatasets "
+            + "LEFT JOIN FETCH dataset.datasetProcessing AS dp "
+            + "LEFT JOIN FETCH dp.inputDatasets "
             + "WHERE dataset.id in :ids")
     List<Dataset> findByIdsWithProcessingAncestors(@Param("ids") List<Long> ids);
 
@@ -289,10 +289,10 @@ public interface DatasetRepository extends PagingAndSortingRepository<Dataset, L
     Optional<Dataset> findByIdWithProcessingAncestorsAndExaminationAndMetadata(@Param("id") Long id);
 
     @Query("SELECT dataset FROM Dataset dataset "
-            + "JOIN FETCH dataset.datasetProcessing AS dp "
-            + "JOIN FETCH dp.inputDatasets "
-            + "JOIN FETCH dataset.datasetAcquisition AS acq "
-            + "JOIN FETCH acq.examination "
+            + "LEFT JOIN FETCH dataset.datasetProcessing AS dp "
+            + "LEFT JOIN FETCH dp.inputDatasets "
+            + "LEFT JOIN FETCH dataset.datasetAcquisition AS acq "
+            + "LEFT JOIN FETCH acq.examination "
             + "WHERE dataset.id in :ids")
     List<Dataset> findByIdsWithProcessingAncestorsAndExamination(@Param("ids") List<Long> ids);
 
